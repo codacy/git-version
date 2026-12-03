@@ -1,4 +1,4 @@
-FROM crystallang/crystal:1.6-alpine AS builder
+FROM crystallang/crystal:1.22-alpine AS builder
 
 RUN apk add --update --no-cache --force-overwrite git
 
