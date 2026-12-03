@@ -57,6 +57,30 @@ jobs:
       - store_artifacts:
           path: bin
 
+  build_static_arm64:
+    machine:
+      image: ubuntu-2204:current
+    resource_class: arm.medium
+    working_directory: ~/workdir
+    steps:
+      - attach_workspace:
+          at: ~/workdir
+      - run:
+          name: Build Docker for linux/arm64 and extract from image
+          command: |
+            make docker_build
+            docker run --entrypoint cat codacy/git-version:$(cat .version) /bin/git-version > bin/git-version-linux-arm64
+            chmod +x bin/git-version-linux-arm64
+            file bin/git-version-linux-arm64
+      # Only the arm64 binary: persisting the whole workdir again would clash
+      # with build_static's files when publish_ghr attaches both workspaces.
+      - persist_to_workspace:
+          root: ~/workdir
+          paths:
+            - bin/git-version-linux-arm64
+      - store_artifacts:
+          path: bin
+
   publish_versioned:
     <<: *default_machine_job
     steps:
@@ -89,6 +113,9 @@ workflows:
       - build_docker:
           requires:
             - compile
+      - build_static_arm64:
+          requires:
+            - compile
       - manual_approval:
           type: approval
           requires:
@@ -114,10 +141,14 @@ workflows:
       - build_static:
           requires:
             - compile
+      - build_static_arm64:
+          requires:
+            - compile
       - codacy/publish_ghr:
           path: ~/workdir/bin/
           requires:
             - build_static
+            - build_static_arm64
           context: CodacyAWS
       - build_docker:
           requires:
